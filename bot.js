@@ -66,22 +66,28 @@ async function fetchJson(url) {
 
 function buildUpdateEmbed(platform, oldVer, newVer, rawData) {
   const now = new Date();
+  const timeStr = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(now);
+
   const embed = new EmbedBuilder()
     .setColor(platform.color)
-    .setTitle(`${platform.emoji} Roblox ${platform.label} Updated`)
+    .setTitle(`${platform.emoji} Live update detected!`)
+    .setDescription(`This is a live ROBLOX update, Real is patched.`)
     .addFields(
-      { name: 'Previous', value: `\`${oldVer}\``, inline: true },
-      { name: 'New', value: `\`${newVer}\``, inline: true },
-      { name: 'Device', value: platform.label, inline: true },
+      { name: 'Platform', value: platform.label, inline: true },
+      { name: 'Version Hash', value: `\`${newVer}\``, inline: true },
+      { name: 'Date when updated', value: timeStr, inline: false },
     )
     .setTimestamp(now)
     .setFooter({ text: 'Roblox Version Tracker' });
-  if (rawData?.version) {
-    embed.addFields({ name: 'Display Version', value: rawData.version, inline: false });
-  }
-  if (rawData?.bootstrapperVersion) {
-    embed.addFields({ name: 'Bootstrapper', value: rawData.bootstrapperVersion, inline: true });
-  }
+
   return embed;
 }
 
@@ -151,6 +157,9 @@ async function registerCommands() {
           .setDescription('Fake version to set')
           .setRequired(true)
       ),
+    new SlashCommandBuilder()
+      .setName('setup')
+      .setDescription('Show bot setup info and current configuration'),
   ].map((c) => c.toJSON());
 
   const rest = new REST({ version: '10' }).setToken(CONFIG.token);
@@ -182,13 +191,13 @@ client.on('interactionCreate', async (interaction) => {
   }
 
   if (interaction.commandName === 'check') {
-    await interaction.deferReply({ flags: 64 }); // ephemeral flag
+    await interaction.deferReply({ flags: 64 });
     await poll();
     await interaction.editReply('✅ Version check complete — any updates were posted to the tracker channel.');
   }
 
   if (interaction.commandName === 'test') {
-    await interaction.deferReply({ flags: 64 }); // ephemeral flag
+    await interaction.deferReply({ flags: 64 });
     const platformName = interaction.options.getString('platform');
     const fakeVersion = interaction.options.getString('version');
     const platform = PLATFORMS.find(p => p.key === platformName);
@@ -208,6 +217,22 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     await interaction.editReply(`✅ Posted fake ${platform.label} update: ${oldVer} → ${fakeVersion}`);
+  }
+
+  if (interaction.commandName === 'setup') {
+    const setupEmbed = new EmbedBuilder()
+      .setColor(0x5865f2)
+      .setTitle('🤖 Roblox Version Tracker Setup')
+      .addFields(
+        { name: 'Bot Name', value: client.user.tag, inline: true },
+        { name: 'Tracking Channel', value: `<#${CONFIG.channelId}>`, inline: true },
+        { name: 'Poll Interval', value: `${CONFIG.pollIntervalMs / 1000}s`, inline: true },
+        { name: 'Available Commands', value: '`/status` `check` `/test` `/setup`', inline: false },
+        { name: 'Current Versions', value: Object.entries(lastKnown).map(([k, v]) => `${k}: \`${v}\``).join('\n'), inline: false },
+      )
+      .setTimestamp()
+      .setFooter({ text: 'Roblox Version Tracker' });
+    await interaction.reply({ embeds: [setupEmbed], flags: 64 });
   }
 });
 
