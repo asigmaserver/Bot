@@ -77,9 +77,9 @@ function buildUpdateEmbed(platform, oldVer, newVer, rawData) {
   }).format(now);
 
   const embed = new EmbedBuilder()
-    .setColor(platform.color)
-    .setTitle(`${platform.emoji} Live update detected!`)
-    .setDescription(`This is a live ROBLOX update, Real is patched.`)
+    .setColor(0x1a1a1a)
+    .setTitle('🔴 LIVE')
+    .setDescription(`@everyone\n\nThis is a live ROBLOX update, Speed-Z is patched.`)
     .addFields(
       { name: 'Platform', value: platform.label, inline: true },
       { name: 'Version Hash', value: `\`${newVer}\``, inline: true },
@@ -90,6 +90,7 @@ function buildUpdateEmbed(platform, oldVer, newVer, rawData) {
 
   return embed;
 }
+
 
 function buildStatusEmbed(results) {
   const embed = new EmbedBuilder()
@@ -118,7 +119,7 @@ async function poll() {
       if (current !== previous) {
         lastKnown[platform.key] = current;
         const embed = buildUpdateEmbed(platform, previous, current, data);
-        await channel.send({ embeds: [embed] });
+        await channel.send({ content: '@everyone', embeds: [embed] });
         console.log(`[${platform.key}] ${previous} → ${current}`);
       }
     } catch (err) {
@@ -213,10 +214,11 @@ client.on('interactionCreate', async (interaction) => {
     const channel = await client.channels.fetch(CONFIG.channelId).catch(() => null);
     if (channel) {
       const embed = buildUpdateEmbed(platform, oldVer, fakeVersion, {});
-      await channel.send({ embeds: [embed] });
+      await channel.send({ content: '@everyone', embeds: [embed] });
     }
 
     await interaction.editReply(`✅ Posted fake ${platform.label} update: ${oldVer} → ${fakeVersion}`);
+
   }
 
   if (interaction.commandName === 'setup') {
@@ -227,7 +229,7 @@ client.on('interactionCreate', async (interaction) => {
         { name: 'Bot Name', value: client.user.tag, inline: true },
         { name: 'Tracking Channel', value: `<#${CONFIG.channelId}>`, inline: true },
         { name: 'Poll Interval', value: `${CONFIG.pollIntervalMs / 1000}s`, inline: true },
-        { name: 'Available Commands', value: '`/status` `check` `/test` `/setup`', inline: false },
+        { name: 'Available Commands', value: '`/status` `/check` `/test` `/setup`', inline: false },
         { name: 'Current Versions', value: Object.entries(lastKnown).map(([k, v]) => `${k}: \`${v}\``).join('\n'), inline: false },
       )
       .setTimestamp()
